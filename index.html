@@ -75,6 +75,9 @@ audio.show{display:block}
 .quiz-opts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-align:center}
 .pulse{animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.55}}
+.masked{filter:blur(14px);pointer-events:none;user-select:none}
+.maskbar{display:none;background:rgba(225,29,72,.16);border:1px solid rgba(251,113,133,.5);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:14px}
+.maskbar.on{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 @media print{
   body{background:#fff;padding:0}
   header,.hook,.no-print,footer{display:none!important}
@@ -110,7 +113,8 @@ footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-
   </div>
 </section>
 
-<div class="grid">
+<div class="maskbar" id="maskbar"><span>🎧 学生作答模式：课卡、词库与双镜答案已遮蔽，作答前看不到。</span><button class="btn ghost" id="btnUnmask">教师解锁查看</button></div>
+<div class="grid" id="mainGrid">
 <div>
   <section class="card no-print">
     <h2>① 教师出课</h2>
@@ -154,7 +158,7 @@ footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-
     <div class="filters" id="filters"></div>
     <div class="words" id="words"></div>
     <div style="margin-top:16px">
-      <div class="pair"><span class="y" id="pairYue">落車</span><span class="vs">并排对照</span><span class="p" id="pairPut">下车</span></div>
+      <div class="pair"><span class="y" id="pairYue">的士</span><span class="vs">并排对照</span><span class="p" id="pairPut">出租车</span></div>
     </div>
     <canvas id="mirror"></canvas>
     <div class="legend">
@@ -218,9 +222,10 @@ const WORDS=[
  {y:"覆電話",p:"回电话",s:"通讯",tip:"粤语“覆”表回复，普通话用“回”；“覆”为入声收尾。",cy:[.35,.30,.55],cp:[.45,.30,.55],rush:0,act:"回电话"},
  {y:"收線",p:"挂电话",s:"通讯",tip:"粤语“收線”表挂断电话，普通话说“挂电话”；用词不同。",cy:[.85,.30],cp:[.30,.55,.30],act:"挂断电话"}
 ];
+WORDS.forEach(w=>{w.review="待母语者审校（已核0组）";w.source="2026-12-20模型整理草稿，参赛者自查修订";w.auth="无授权录音；示范为系统TTS试听";});
 const SCENES=[...new Set(WORDS.map(w=>w.s))];
 const $=id=>document.getElementById(id);
-let cur=5, lessonWords=[], swapOffset=0;
+let cur=4, lessonWords=[], swapOffset=0;
 
 /* ---------- 教师出课 ---------- */
 const GOALS={
@@ -254,7 +259,7 @@ function genLesson(){
    <h3 contenteditable="true">口岸微课：${scene} · ${goal.name}</h3>
    <div class="meta" contenteditable="true">${dur} 分钟 · ${lessonWords.length} 组词 · 教师确认后投屏 · 词表草稿待母语者审校</div>
    <h4>教学目标</h4><p contenteditable="true">${goal.obj}</p>
-   <h4>开场钩子</h4><p contenteditable="true">先遮住字。听到「落車」，你会留在车上，还是走下车？</p>
+   <h4>开场钩子</h4><p contenteditable="true">先遮住字。听到乘车提示，你会留在车上，还是走下车？（答案不在课卡开场揭示）</p>
    <h4>课堂流程</h4>
    <table><tr><th>时间</th><th>环节</th></tr>${seg.map(s=>`<tr><td>${s[0]}</td><td contenteditable="true">${s[1]}</td></tr>`).join("")}</table>
    <h4>词卡与提问（答案在右列，投屏时可遮住）</h4>
@@ -271,22 +276,30 @@ $("btnSwap").onclick=()=>{swapOffset=swapOffset?0:1;genLesson()};
 $("btnPrint").onclick=()=>window.print();
 
 /* ---------- 钩子问答：真遮字 + 独立复测判定 ---------- */
-let hookStage=0; /* 0未播 1首答 2复测 */
+let hookStage=0, firstWrong=false, hookPlayed=false; /* 0首答 2复测 */
 function hookEnable(on){document.querySelectorAll("[data-hook]").forEach(b=>b.disabled=!on);}
-$("hookPlay").onclick=()=>{if(!findVoice("yue")){hookEnable(true);$("hookNote").textContent="本机无粤语音色，示范禁播：改文字辨义模式（非盲听），题干为乘车提示「落車」，请选动作。";return;}speakYue("落車");hookEnable(true);
-  $("hookNote").textContent=hookStage===2?"校车到站提示已播（草稿试听）。先选动作，选完再揭示。":"已播一句乘车提示（草稿试听演示）。现在选：留在车上，还是走下车？";};
+function setMask(on){$("mainGrid").classList.toggle("masked",on);$("maskbar").classList.toggle("on",on);}
+$("btnUnmask").onclick=()=>setMask(false);
+$("hookPlay").onclick=()=>{
+  setMask(true);
+  if(!findVoice("yue")){hookEnable(false);$("hookNote").textContent="本机无粤语音色，示范禁播、不以普通话冒充：本题不判定，请教师改用有授权的录音或换有粤语音色的设备；文字辨义请在教师解锁后进行（非盲听）。";return;}
+  speakYue(hookStage===2?"校車到站，請落車。":"下一站，落車啦。");
+  hookPlayed=true;hookEnable(true);
+  $("hookNote").textContent=hookStage===2?"校车整句提示已播（草稿试听，整句与首题不同）。先选动作，选完再揭示。":"已播一句乘车提示（草稿试听演示），课卡与词库已遮蔽。现在选：留在车上，还是走下车？";};
 document.querySelectorAll("[data-hook]").forEach(b=>b.onclick=()=>{
-  const ok=b.dataset.hook==="down";
+  if(!hookPlayed)return;
+  const ok=b.dataset.hook==="down"; hookPlayed=false; hookEnable(false);
   if(hookStage===2){
-    $("hookNote").textContent=ok?"复测选对：「落車」就是下车。两次独立作答都对，才算初步听懂这一句。":"复测选错：重听校车提示再选一次，答案先不揭示。";
-    if(ok){$("hookNext").style.display="none";hookStage=0;}
+    if(ok){$("hookNote").textContent=firstWrong?"复测选对。但首答曾选错，本轮记为「重听后练习通过」，不计两次独立都对；换新句再测才算独立听懂。":"两次独立作答都对（首题与校车整句不同），初步听懂这一句。";
+      $("hookNext").style.display="none";hookStage=0;setMask(false);}
+    else $("hookNote").textContent="复测选错：选项已锁定，点「听一句」重听校车整句后才能再选，答案不揭示。";
     return;
   }
-  if(ok){hookStage=1;$("hookNote").textContent="选对了。先不揭示讲解——换到校车场景，独立再测一次。";$("hookNext").style.display="flex";hookEnable(false);}
-  else{$("hookNote").textContent="先别急着定——点「听一句」重听原句，再选一次。答案暂不揭示。";}
+  if(ok){$("hookNote").textContent=firstWrong?"重听后选对。换到校车场景，用不同整句独立再测。":"首答选对。先不揭示讲解——换到校车场景，用不同整句独立再测。";$("hookNext").style.display="flex";}
+  else{firstWrong=true;$("hookNote").textContent="选错了，选项已锁定：不能直接改选。点「听一句」重听原句后才能再选，答案暂不揭示。";}
 });
-$("hookRetest").onclick=()=>{hookStage=2;$("hookNext").style.display="none";hookEnable(false);
-  $("hookNote").textContent="校车到站。点「听一句」听提示，再独立选动作（不覆盖教师当前课卡）。";};
+$("hookRetest").onclick=()=>{hookStage=2;hookPlayed=false;$("hookNext").style.display="none";hookEnable(false);setMask(true);
+  $("hookNote").textContent="校车到站。点「听一句」听整句提示，再独立选动作（不覆盖教师当前课卡，答案区保持遮蔽）。";};
 </script>
 <script>
 "use strict";
@@ -299,13 +312,14 @@ function renderFilters(){
 }
 function renderWords(scene="全部"){
   $("words").innerHTML=WORDS.map((w,i)=>({w,i})).filter(({w})=>scene==="全部"||w.s===scene)
-   .map(({w,i})=>`<button class="word${i===cur?" on":""}" data-i="${i}"><div class="yue">${w.y}</div><div class="put">${w.p} · ${w.s}</div></button>`).join("");
+   .map(({w,i})=>`<button class="word${i===cur?" on":""}" data-i="${i}"><div class="yue">${w.y}</div><div class="put">${w.p} · ${w.s} · 待审校</div></button>`).join("");
   $("words").querySelectorAll(".word").forEach(b=>b.onclick=()=>select(+b.dataset.i));
 }
 function select(i){
+  if(recording){stopMic();$("recHint").textContent="已切词，录音已停止，不跨词收音。";}
   cur=i;const w=WORDS[i];
   $("pairYue").textContent=w.y;$("pairPut").textContent=w.p;
-  $("tip").textContent="教学提示："+w.tip;
+  $("tip").textContent=`教学提示：${w.tip}｜审校状态：${w.review}｜来源：${w.source}｜音频授权：${w.auth}`;
   $("btnSlow").disabled=!!w.noSlow;
   $("btnSlow").textContent=w.noSlow?"逐字慢放（借词不适用）":"逐字慢放";
   renderWords(document.querySelector(".chip.on")?.dataset.s||"全部");
@@ -391,7 +405,10 @@ $("btnSlow").onclick=()=>{
 if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
 
 /* ---------- 录音回听 / 看示例 / 清除 ---------- */
-let recording=false,stream=null,recorder=null,chunks=[],audioUrl=null,env=[],rafId=0,audioCtx=null,recSession=0;
+let recording=false,stream=null,recorder=null,chunks=[],audioUrl=null,env=[],rafId=0,audioCtx=null,recSession=0,recTimer=0;
+function stopMic(){recording=false;cancelAnimationFrame(rafId);clearTimeout(recTimer);if(recorder&&recorder.state!=="inactive"){try{recorder.stop()}catch(e){}}if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null;}const b=$("btnRec");if(b){b.textContent="● 开始录音";b.classList.remove("pulse");}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&recording){stopMic();$("recHint").textContent="已切到后台，录音已自动停止，不后台收音。";}});
+window.addEventListener("pagehide",()=>{if(recording)stopMic();});
 function drawVol(data,label){
   const c=$("vol"),x=c.getContext("2d"),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
   if(!W)return;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
@@ -409,7 +426,7 @@ $("btnRec").onclick=async()=>{
   catch(e){$("recHint").textContent="麦克风权限未开启。拒绝录音也能完成听辨课；想跟读时在浏览器设置里允许麦克风，或点「看示例」。";return;}
   chunks=[];env=[];
   recorder=new MediaRecorder(stream);
-  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  recorder.ondataavailable=e=>{if(mySession===recSession&&e.data.size)chunks.push(e.data);};
   recorder.onstop=()=>{if(mySession===recSession)finishRec();};
   audioCtx=new (window.AudioContext||window.webkitAudioContext)();
   const an=audioCtx.createAnalyser();an.fftSize=1024;
@@ -420,14 +437,14 @@ $("btnRec").onclick=async()=>{
     env.push(Math.sqrt(s/buf.length)/128);drawVol(env.slice(-120),"收音音量（非音高）· 录音中");
     if(performance.now()-t0>8000){recorder.stop();return;}
     rafId=requestAnimationFrame(loop);};
-  recording=true;recorder.start();loop();
+  recording=true;recorder.start();loop();recTimer=setTimeout(()=>{if(recording&&recorder)recorder.stop();},8000);
   $("btnRec").textContent="■ 停止录音";$("btnRec").classList.add("pulse");
   $("recHint").textContent="正在录音，只在本机内存处理、不上传。读完点「停止录音」回听。";
 };
 function finishRec(){
   recording=false;cancelAnimationFrame(rafId);
   if(stream)stream.getTracks().forEach(t=>t.stop());
-  if(audioCtx)audioCtx.close();
+  clearTimeout(recTimer);if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null;}
   $("btnRec").textContent="● 开始录音";$("btnRec").classList.remove("pulse");
   if(audioUrl)URL.revokeObjectURL(audioUrl);
   audioUrl=URL.createObjectURL(new Blob(chunks,{type:recorder?recorder.mimeType:"audio/webm"}));
@@ -449,7 +466,7 @@ $("btnClear").onclick=()=>{
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null;}
   const a=$("playback");a.removeAttribute("src");a.classList.remove("show");a.load();
-  chunks=[];env=[];drawVol([],"收音音量（非音高）· 已清除");
+  if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null;}clearTimeout(recTimer);chunks=[];env=[];drawVol([],"收音音量（非音高）· 已清除");
   try{["kouan-progress","kouan-progress-v2"].forEach(k=>localStorage.removeItem(k));}catch(e){}
   $("lesson").classList.remove("show-wm");
   $("recHint").textContent="已清除：本机录音、音量记录与旧版进度键全部删除。录音从未上传服务器。";
@@ -457,7 +474,7 @@ $("btnClear").onclick=()=>{
 
 /* ---------- 初始化 ---------- */
 $("selScene").innerHTML=["全部场景",...SCENES].map(s=>`<option${s==="交通"?" selected":""}>${s}</option>`).join("");
-renderFilters();genLesson();select(5);refreshTts();drawVol([],"收音音量（非音高）");
+renderFilters();genLesson();select(4);refreshTts();drawVol([],"收音音量（非音高）");
 </script>
 </body>
 </html>
