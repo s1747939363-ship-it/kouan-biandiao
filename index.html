@@ -273,7 +273,7 @@ $("btnPrint").onclick=()=>window.print();
 /* ---------- 钩子问答：真遮字 + 独立复测判定 ---------- */
 let hookStage=0; /* 0未播 1首答 2复测 */
 function hookEnable(on){document.querySelectorAll("[data-hook]").forEach(b=>b.disabled=!on);}
-$("hookPlay").onclick=()=>{speakYue("落車");hookEnable(true);
+$("hookPlay").onclick=()=>{if(!findVoice("yue")){hookEnable(true);$("hookNote").textContent="本机无粤语音色，示范禁播：改文字辨义模式（非盲听），题干为乘车提示「落車」，请选动作。";return;}speakYue("落車");hookEnable(true);
   $("hookNote").textContent=hookStage===2?"校车到站提示已播（草稿试听）。先选动作，选完再揭示。":"已播一句乘车提示（草稿试听演示）。现在选：留在车上，还是走下车？";};
 document.querySelectorAll("[data-hook]").forEach(b=>b.onclick=()=>{
   const ok=b.dataset.hook==="down";
@@ -367,7 +367,7 @@ function findVoice(kind){
 }
 function refreshTts(){
   const yv=findVoice("yue"),pv=findVoice("put");
-  $("btnYue").disabled=!yv;$("hookPlay").disabled=!yv;
+  $("btnYue").disabled=!yv;
   $("btnYue").textContent=yv?"▶ 粤语示范":"▶ 粤语示范（本机无粤语音色，已禁播）";
   $("btnPut").disabled=!pv;
   $("btnPut").textContent=pv?"▶ 普通话示范":"▶ 普通话示范（本机无普通话音色，已禁播）";
