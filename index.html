@@ -119,7 +119,7 @@ footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-
 <div>
   <section class="card no-print">
     <h2>① 教师出课</h2>
-    <p class="desc">按场景、时长、目标与可用示范音筛词编课，生成课卡后可直接点文字修改、打印或投屏。选词理由会写在课卡里，教师确认后使用。</p>
+    <p class="desc">按场景、时长与目标规则筛词编课，生成课卡后标题、目标、流程等标注区可点改（词卡行随选词生成），可打印或投屏。选词理由会写在课卡里，教师确认后使用。</p>
     <label class="fl" for="selScene">教学场景</label>
     <select id="selScene"></select>
     <label class="fl" for="selDur">课时时长</label>
@@ -148,14 +148,14 @@ footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-
       <div class="watermark">示例演示 · 不计进度</div>
       <div id="lessonBody"></div>
     </div>
-    <p class="edit-hint no-print">点课卡任意文字即可修改；打印时只输出课卡。课卡由规则编排生成，模型辅助备课待接入，教师须确认词义与读音后再上课。</p>
+    <p class="edit-hint no-print">点课卡标注区文字即可修改；打印时只输出课卡。课卡由规则编排生成，模型辅助备课待接入，教师须确认词义与读音后再上课。</p>
   </section>
 </div>
 
 <div>
   <section class="card no-print">
     <h2>③ 课堂环节 · 选词照镜子</h2>
-    <p class="desc">两面镜子并排，各照自己的节奏：如「的士」两个音、「出租车」三个音，分格标注、不叠合遮挡。曲线为手绘走势示意，仅供观察，非实测基频。</p>
+    <p class="desc">两面镜子并排，各照自己的节奏：如「的士」两个音、「出租车」三个音，分格标注、不叠合遮挡。曲线为人工设定轮廓的教学示意，仅供观察，非实测基频。</p>
     <div class="filters" id="filters"></div>
     <div class="words" id="words"></div>
     <div style="margin-top:16px">
@@ -165,7 +165,7 @@ footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-
     <div class="legend">
       <span><i style="background:var(--teal2)"></i>粤语走势示意</span>
       <span><i style="background:var(--amber2)"></i>普通话走势示意</span>
-      <span>⚠ 手绘示意，非实测</span>
+      <span>⚠ 人工设定示意，非实测</span>
     </div>
     <div class="note" id="tip"></div>
     <div class="btns">
@@ -200,7 +200,7 @@ footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-
 </div>
 <script>
 "use strict";
-/* 20组词表（wordlist.md 草稿，需母语者审校）；曲线为手绘走势示意锚点，非实测 */
+/* 20组词表（wordlist.md 草稿，需母语者审校）；曲线为人工设定轮廓的教学示意锚点，非实测 */
 const WORDS=[
  {y:"返內地",p:"回内地",s:"过关口岸",tip:"粤语用“返”表返回，普通话常用“回”；用词不同。",cy:[.72,.38,.55],cp:[.45,.85,.30],act:"往回走、回家"},
  {y:"e-道",p:"自助通道",s:"过关口岸",tip:"香港口岸常用“e-道”，普通话多说“自助通道”；中英数混读。",cy:[.80,.30],cp:[.55,.35,.80,.45],act:"走自助通道"},
@@ -217,13 +217,13 @@ const WORDS=[
  {y:"check in",p:"入住",s:"住宿",tip:"香港口语常用英文借词“check in”，普通话多说“入住”；语码混用，不做逐字慢放。",cy:[.35,.85],cp:[.30,.55],act:"办理入住",noSlow:true},
  {y:"有冇房",p:"有没有房间",s:"住宿",tip:"粤语“有冇”表有没有，普通话用“有没有”；“冇”为粤语特有字。",cy:[.35,.35,.45],cp:[.35,.30,.35,.45,.85],act:"问有没有房间"},
  {y:"點行",p:"怎么走",s:"问路",tip:"粤语“點”表怎么，“行”表走，普通话说“怎么走”；用词不同。",cy:[.35,.45],cp:[.35,.30,.35],act:"问路"},
- {y:"轉左",p:"左转",s:"问路",tip:"此例粤语先说“轉”、后说方位（轉左），普通话先说方位、后说“转”（左转）；语序易混。",cy:[.35,.35],cp:[.35,.35],act:"向左转"},
+ {y:"轉左",p:"左转",s:"问路",tip:"此例粤语先说“轉”、后说方位（轉左／轉右），普通话先说方位、后说“转”（左转／右转）；语序易混。",cy:[.35,.35],cp:[.35,.35],act:"向左转"},
  {y:"俾錢",p:"付钱",s:"支付",tip:"粤语“俾”表给，普通话用“付/给”；课卡只播“付钱”一种说法。",cy:[.35,.45],cp:[.30,.45],act:"付钱"},
  {y:"找贖",p:"找零",s:"支付",tip:"香港常说“找贖”，普通话说“找零”；用词不同。",cy:[.35,.50],cp:[.35,.45],act:"等找零"},
  {y:"覆電話",p:"回电话",s:"通讯",tip:"粤语“覆”表回复，普通话用“回”；“覆”为入声收尾。",cy:[.35,.30,.55],cp:[.45,.30,.55],rush:0,act:"回电话"},
  {y:"收線",p:"挂电话",s:"通讯",tip:"粤语“收線”表挂断电话，普通话说“挂电话”；用词不同。",cy:[.85,.30],cp:[.30,.55,.30],act:"挂断电话"}
 ];
-const READINGS=["faan1 noi6 dei6","e dou6（字母 e+道）","daap3 dei6 tit3","baa1 si6","dik1 si6","lok6 ce1","sik6 faan6","jam2 caa4","maai4 daan1","maai5 je5","gei2 do1 cin4","peng4（好平 hou2 peng4）","check-in（英文借词）","jau5 mou5 fong4","dim2 haang4","zyun3 zo2","bei2 cin4","zaau2 suk6","fuk1 din6 waa2","sau1 sin3"];
+const READINGS=["faan1 noi6 dei6","e dou6（字母 e+道）","daap3 dei6 tit3","baa1 si6","dik1 si6","lok6 ce1","sik6 faan6","jam2 caa4","maai4 daan1","maai5 je5","gei2 do1 cin4","peng4（好平 hou2 peng4）","check-in（英文借词）","jau5 mou5 fong4","dim2 haang4","zyun3 zo2（轉左）／zyun3 jau6（轉右）","bei2 cin4","zaau2 suk6","fuk1 din6 waa2","sau1 sin3"];
 WORDS.forEach((w,i)=>{w.reading=READINGS[i]+"（粤拼草稿，待母语者审校）";w.review="待母语者审校（已核0组）";w.source="2026-12-20模型整理草稿，参赛者自查修订";w.auth="无授权录音；示范为系统TTS试听";});
 const SCENES=[...new Set(WORDS.map(w=>w.s))];
 const $=id=>document.getElementById(id);
@@ -252,7 +252,9 @@ function pickWords(scene,dur){
 }
 function genLesson(preserveEdits){
   if(preserveEdits){document.querySelectorAll("#lessonBody [data-ek]").forEach(el=>{const k=el.dataset.ek;
-    if(lessonDefaults[k]!==undefined&&el.textContent!==lessonDefaults[k])lessonEdits[k]=el.textContent;});}
+    if(k==="why")return; /* 选词理由随新词重新生成，不保留旧模板 */
+    if(el.textContent===lessonDefaults[k])delete lessonEdits[k]; /* 改回默认：删旧稿，不复活 */
+    else lessonEdits[k]=el.textContent; /* 含清空：空字符串也保留 */});}
   else lessonEdits={};
   const scene=$("selScene").value, dur=+$("selDur").value, goal=GOALS[$("selGoal").value];
   lessonWords=pickWords(scene,dur);
@@ -271,11 +273,11 @@ function genLesson(preserveEdits){
    <table><tr><th>#</th><th>粤语</th><th>普通话</th><th>教师提问</th><th>答案 / 讲解</th></tr>${rows}</table>
    <h4>学生任务</h4><p contenteditable="true" data-ek="task">${goal.task}</p>
    <h4>选词理由（规则编排，可追溯）</h4>
-   <p contenteditable="true" data-ek="why">按「${scene}」场景与 ${dur} 分钟时长筛词，共 ${lessonWords.length} 组；场景内词不足时补相邻口岸场景并在此说明。示范音以本机可用音色为准，无粤语音色时禁播、改文字辨义。模型辅助备课待接入，本课卡为规则编排结果。</p>
+   <p contenteditable="true" data-ek="why">按「${scene}」场景与 ${dur} 分钟时长筛词，本组为 ${lessonWords.map(({w})=>w.y).join("、")}，共 ${lessonWords.length} 组；场景内词不足时补相邻口岸场景并在此说明。示范音以本机可用音色为准，无粤语音色时禁播、改文字辨义。模型辅助备课待接入，本课卡为规则编排结果。</p>
    <h4>下一步</h4><p contenteditable="true" data-ek="next">答错：重听关键句并看并排对照；答对：隐藏文字、换场景再测。课后教师记录哪组词最易混，下一课优先复现。</p>`;
   lessonDefaults={};let kept=0;
   document.querySelectorAll("#lessonBody [data-ek]").forEach(el=>{const k=el.dataset.ek;lessonDefaults[k]=el.textContent;
-    if(lessonEdits[k]){el.textContent=lessonEdits[k];kept++;}});
+    if(k in lessonEdits){el.textContent=lessonEdits[k];kept++;}});
   $("genNote").textContent=`已生成 ${dur} 分钟课卡：${scene} · ${goal.name}，共 ${lessonWords.length} 组词。点课卡文字可改，打印只出课卡。`+(kept?`换词已保留教师编辑 ${kept} 处（标题/目标/流程等，词卡行随新词更新）。`:"");
   if(lessonWords.length)select(lessonWords[0].i);
 }
@@ -387,7 +389,7 @@ function drawMirror(){
   drawPanel(30,y0,gw,gh,"粤语 · "+w.y,w.y,w.cy,"#2dd4bf",w.rush);
   drawPanel(60+gw,y0,gw,gh,"普通话 · "+w.p,w.p,w.cp,"#fbbf24",undefined);
   ctx.save();ctx.fillStyle="rgba(244,247,250,.55)";ctx.font="12px sans-serif";
-  ctx.fillText("手绘走势示意，仅供观察，非实测基频；两面镜子并排，不叠合。",30,H-10);ctx.restore();
+  ctx.fillText("人工设定轮廓示意，仅供观察，非实测基频；两面镜子并排，不叠合。",30,H-10);ctx.restore();
 }
 window.addEventListener("resize",drawMirror);
 
@@ -404,7 +406,7 @@ function refreshTts(){
   $("btnYue").textContent=yv?"▶ 粤语示范":"▶ 粤语示范（本机无粤语音色，已禁播）";
   $("btnPut").disabled=!pv;
   $("btnPut").textContent=pv?"▶ 普通话示范":"▶ 普通话示范（本机无普通话音色，已禁播）";
-  if(!yv)$("ttsNote").textContent="本机未找到粤语语音包：粤语示范已禁播，不用普通话冒充粤语。请改做文字辨义，或换有粤语音色的设备；正式版内置有授权的母语者录音。";
+  if(!yv)$("ttsNote").textContent="本机未找到粤语语音包：粤语示范已禁播，不用普通话冒充粤语。请改做文字辨义，或换有粤语音色的设备；后续计划录制有授权的母语者录音（尚未录制）。";
   else $("ttsNote").textContent="示范音来自本机系统语音（"+yv.name+"），仅供课堂试听；正式版以有授权的母语者录音为准，词表仍需审校。";
   if(WORDS[cur])$("btnSlow").disabled=!!WORDS[cur].noSlow||!yv;
 }
