@@ -76,6 +76,7 @@ audio.show{display:block}
 footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-align:center}
 .pulse{animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.55}}
 .masked{filter:blur(14px);pointer-events:none;user-select:none}
+.btn.wrong-mark{outline:3px solid #fb7185;outline-offset:2px;text-decoration:line-through}
 .maskbar{display:none;background:rgba(225,29,72,.16);border:1px solid rgba(251,113,133,.5);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:14px}
 .maskbar.on{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 @media print{
@@ -113,8 +114,8 @@ footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-
   </div>
 </section>
 
-<div class="maskbar" id="maskbar"><span>🎧 学生作答模式：课卡、词库与双镜答案已遮蔽，作答前看不到。</span><button class="btn ghost" id="btnUnmask">教师解锁查看</button></div>
-<div class="grid" id="mainGrid">
+<div class="maskbar on" id="maskbar"><span>🎧 学生作答模式（首屏默认）：课卡、词库与双镜答案已遮蔽，作答前看不到。教师备课时再解锁，学生作答前重新点播放即自动遮蔽。</span><button class="btn ghost" id="btnUnmask">教师解锁查看（学生作答前勿点）</button></div>
+<div class="grid masked" id="mainGrid">
 <div>
   <section class="card no-print">
     <h2>① 教师出课</h2>
@@ -275,30 +276,39 @@ $("btnGen").onclick=()=>{swapOffset=0;genLesson()};
 $("btnSwap").onclick=()=>{swapOffset=swapOffset?0:1;genLesson()};
 $("btnPrint").onclick=()=>window.print();
 
-/* ---------- 钩子问答：真遮字 + 独立复测判定 ---------- */
-let hookStage=0, firstWrong=false, hookPlayed=false; /* 0首答 2复测 */
+/* ---------- 钩子问答：首屏遮答 + 播放成功后开放 + 独立复测判定 ---------- */
+let hookStage=0, firstWrong=false, retestWrong=false, hookPlayed=false, hookRoundDone=true; /* 0首答 2复测 */
 function hookEnable(on){document.querySelectorAll("[data-hook]").forEach(b=>b.disabled=!on);}
+function clearHookMarks(){document.querySelectorAll("[data-hook]").forEach(b=>b.classList.remove("wrong-mark"));}
 function setMask(on){$("mainGrid").classList.toggle("masked",on);$("maskbar").classList.toggle("on",on);}
 $("btnUnmask").onclick=()=>setMask(false);
 $("hookPlay").onclick=()=>{
-  setMask(true);
-  if(!findVoice("yue")){hookEnable(false);$("hookNote").textContent="本机无粤语音色，示范禁播、不以普通话冒充：本题不判定，请教师改用有授权的录音或换有粤语音色的设备；文字辨义请在教师解锁后进行（非盲听）。";return;}
-  speakYue(hookStage===2?"校車到站，請落車。":"下一站，落車啦。");
-  hookPlayed=true;hookEnable(true);
-  $("hookNote").textContent=hookStage===2?"校车整句提示已播（草稿试听，整句与首题不同）。先选动作，选完再揭示。":"已播一句乘车提示（草稿试听演示），课卡与词库已遮蔽。现在选：留在车上，还是走下车？";};
+  setMask(true); clearHookMarks(); hookEnable(false); hookPlayed=false;
+  if(hookStage===0&&hookRoundDone){firstWrong=false;retestWrong=false;hookRoundDone=false;} /* 新一轮清旧错答标记与判定 */
+  if(!findVoice("yue")){$("hookNote").textContent="本机无粤语音色，示范禁播、不以普通话冒充：本题不判定，请教师改用有授权的录音或换有粤语音色的设备；文字辨义请在教师解锁后进行（非盲听）。";return;}
+  const text=hookStage===2?"校車到站，請落車。":"下一站，落車啦。";
+  $("hookNote").textContent="正在播放乘车提示（草稿试听演示），课卡与词库已遮蔽；播放结束后选项才开放。";
+  const v=findVoice("yue"); speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text); u.voice=v; u.lang=v.lang; u.rate=0.82;
+  u.onend=()=>{hookPlayed=true;hookEnable(true);
+    $("hookNote").textContent=hookStage===2?"校车整句提示已播完（草稿试听，整句与首题不同）。先选动作，选完再揭示。":"乘车提示已播完（草稿试听演示），课卡与词库已遮蔽。现在选：留在车上，还是走下车？";};
+  u.onerror=()=>{hookPlayed=false;hookEnable(false);$("hookNote").textContent="示范播放失败，选项不开放、本题不判定。请重试，或改用有授权的录音。";};
+  speechSynthesis.speak(u);};
 document.querySelectorAll("[data-hook]").forEach(b=>b.onclick=()=>{
   if(!hookPlayed)return;
   const ok=b.dataset.hook==="down"; hookPlayed=false; hookEnable(false);
+  if(!ok)b.classList.add("wrong-mark"); else clearHookMarks();
   if(hookStage===2){
-    if(ok){$("hookNote").textContent=firstWrong?"复测选对。但首答曾选错，本轮记为「重听后练习通过」，不计两次独立都对；换新句再测才算独立听懂。":"两次独立作答都对（首题与校车整句不同），初步听懂这一句。";
-      $("hookNext").style.display="none";hookStage=0;setMask(false);}
-    else $("hookNote").textContent="复测选错：选项已锁定，点「听一句」重听校车整句后才能再选，答案不揭示。";
+    if(ok){const anyWrong=firstWrong||retestWrong;
+      $("hookNote").textContent=anyWrong?"复测选对。但本轮首答或复测曾选错，记为「重听后练习通过」，不计两次独立都对；换新句再测才算独立听懂。":"两次独立作答都对（首题与校车整句不同，且均未选错），初步听懂这一句。";
+      $("hookNext").style.display="none";hookStage=0;hookRoundDone=true;clearHookMarks();setMask(false);}
+    else{retestWrong=true;$("hookNote").textContent="复测选错：选项已锁定，点「听一句」重听校车整句后才能再选，答案不揭示；本轮已记复测错答。";}
     return;
   }
   if(ok){$("hookNote").textContent=firstWrong?"重听后选对。换到校车场景，用不同整句独立再测。":"首答选对。先不揭示讲解——换到校车场景，用不同整句独立再测。";$("hookNext").style.display="flex";}
   else{firstWrong=true;$("hookNote").textContent="选错了，选项已锁定：不能直接改选。点「听一句」重听原句后才能再选，答案暂不揭示。";}
 });
-$("hookRetest").onclick=()=>{hookStage=2;hookPlayed=false;$("hookNext").style.display="none";hookEnable(false);setMask(true);
+$("hookRetest").onclick=()=>{hookStage=2;hookPlayed=false;clearHookMarks();$("hookNext").style.display="none";hookEnable(false);setMask(true);
   $("hookNote").textContent="校车到站。点「听一句」听整句提示，再独立选动作（不覆盖教师当前课卡，答案区保持遮蔽）。";};
 </script>
 <script>
@@ -316,7 +326,7 @@ function renderWords(scene="全部"){
   $("words").querySelectorAll(".word").forEach(b=>b.onclick=()=>select(+b.dataset.i));
 }
 function select(i){
-  if(recording){stopMic();$("recHint").textContent="已切词，录音已停止，不跨词收音。";}
+  if(pendingRec||recording){cancelPendingRec();stopMic();$("recHint").textContent="已切词：录音已停止；若正在等待麦克风授权，旧请求已取消，授权后也不会开麦。";}
   cur=i;const w=WORDS[i];
   $("pairYue").textContent=w.y;$("pairPut").textContent=w.p;
   $("tip").textContent=`教学提示：${w.tip}｜审校状态：${w.review}｜来源：${w.source}｜音频授权：${w.auth}`;
@@ -405,10 +415,11 @@ $("btnSlow").onclick=()=>{
 if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
 
 /* ---------- 录音回听 / 看示例 / 清除 ---------- */
-let recording=false,stream=null,recorder=null,chunks=[],audioUrl=null,env=[],rafId=0,audioCtx=null,recSession=0,recTimer=0;
+let recording=false,pendingRec=false,stream=null,recorder=null,chunks=[],audioUrl=null,env=[],rafId=0,audioCtx=null,recSession=0,recTimer=0;
+function cancelPendingRec(){recSession++;pendingRec=false;const b=$("btnRec");if(b&&!recording){b.textContent="● 开始录音";b.classList.remove("pulse");}}
 function stopMic(){recording=false;cancelAnimationFrame(rafId);clearTimeout(recTimer);if(recorder&&recorder.state!=="inactive"){try{recorder.stop()}catch(e){}}if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null;}const b=$("btnRec");if(b){b.textContent="● 开始录音";b.classList.remove("pulse");}}
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&recording){stopMic();$("recHint").textContent="已切到后台，录音已自动停止，不后台收音。";}});
-window.addEventListener("pagehide",()=>{if(recording)stopMic();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&(pendingRec||recording)){cancelPendingRec();stopMic();$("recHint").textContent="已切到后台：录音已停止；若正在等待麦克风授权，旧请求已取消，授权后也不会开麦。不后台收音。";}});
+window.addEventListener("pagehide",()=>{cancelPendingRec();if(recording)stopMic();});
 function drawVol(data,label){
   const c=$("vol"),x=c.getContext("2d"),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
   if(!W)return;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
@@ -419,11 +430,19 @@ function drawVol(data,label){
   data.forEach((v,i)=>{const h=Math.max(2,(v/max)*(H-28));x.fillRect(i*bw,H-h,Math.max(1,bw-1),h);});
 }
 $("btnRec").onclick=async()=>{
+  if(pendingRec){cancelPendingRec();$("recHint").textContent="已取消等待麦克风授权，旧请求失效，授权后也不会开麦。";return;}
   if(recording){recorder&&recorder.stop();return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){
     $("recHint").textContent="当前环境不支持录音（需 HTTPS 或 localhost）。没关系：听辨课照常进行，或点「看示例」看流程。";return;}
-  const mySession=++recSession;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});if(mySession!==recSession){stream.getTracks().forEach(t=>t.stop());return;}}
-  catch(e){$("recHint").textContent="麦克风权限未开启。拒绝录音也能完成听辨课；想跟读时在浏览器设置里允许麦克风，或点「看示例」。";return;}
+  pendingRec=true;$("btnRec").textContent="等待麦克风授权…（再点取消）";$("btnRec").classList.add("pulse");
+  $("recHint").textContent="正在等待麦克风授权：期间切词、退后台、离页或再点按钮，都会取消旧请求，授权后也不会开麦。";
+  const mySession=++recSession;let gotStream;
+  try{gotStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(mySession!==recSession||!pendingRec){gotStream.getTracks().forEach(t=>t.stop());return;}
+    stream=gotStream;}
+  catch(e){if(mySession===recSession){pendingRec=false;$("btnRec").textContent="● 开始录音";$("btnRec").classList.remove("pulse");
+    $("recHint").textContent="麦克风权限未开启。拒绝录音也能完成听辨课；想跟读时在浏览器设置里允许麦克风，或点「看示例」。";}return;}
+  pendingRec=false;
   chunks=[];env=[];
   recorder=new MediaRecorder(stream);
   recorder.ondataavailable=e=>{if(mySession===recSession&&e.data.size)chunks.push(e.data);};
@@ -461,7 +480,7 @@ $("btnExample").onclick=()=>{
   setTimeout(()=>$("lesson").classList.remove("show-wm"),6000);
 };
 $("btnClear").onclick=()=>{
-  recSession++;recording=false;cancelAnimationFrame(rafId);
+  cancelPendingRec();recording=false;cancelAnimationFrame(rafId);
   if(recorder&&recorder.state!=="inactive")recorder.stop();
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null;}
