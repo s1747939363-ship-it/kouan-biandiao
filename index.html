@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>口岸方言变调镜 · 教师备课原型</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪞</text></svg>">
+<style>
+:root{--bg:#0a1e33;--bg2:#0f2b46;--panel:rgba(255,255,255,.06);--line:rgba(255,255,255,.14);
+--text:#f4f7fa;--muted:#a9bfd4;--teal:#14b8a6;--teal2:#2dd4bf;--amber:#f59e0b;--amber2:#fbbf24;--pink:#fb7185;--radius:18px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;color:var(--text);min-height:100vh;padding:22px 16px 40px;
+background:radial-gradient(900px 500px at 15% -10%,rgba(20,184,166,.28),transparent 60%),radial-gradient(900px 520px at 90% 0%,rgba(245,158,11,.20),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg) 55%,#071627)}
+.wrap{max-width:1180px;margin:0 auto}
+header{margin-bottom:16px}
+h1{font-size:clamp(28px,4.5vw,44px);letter-spacing:.04em;line-height:1.15}
+h1 .mirror{background:linear-gradient(90deg,var(--teal2),#e0f2fe 55%,var(--amber2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-top:8px;font-size:15px;line-height:1.65;max-width:760px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tag{font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.04)}
+.tag.hot{color:#06231f;background:linear-gradient(90deg,var(--teal2),var(--amber2));border-color:transparent;font-weight:700}
+.hook{background:linear-gradient(120deg,rgba(20,184,166,.18),rgba(245,158,11,.14));border:1px solid rgba(45,212,191,.45);
+border-radius:var(--radius);padding:20px;margin-bottom:16px;position:relative;overflow:hidden}
+.hook h2{font-size:clamp(20px,3vw,28px);line-height:1.4}
+.hook p{color:var(--muted);margin-top:8px;line-height:1.65;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;backdrop-filter:blur(8px);box-shadow:0 18px 40px rgba(0,0,0,.35);margin-bottom:16px}
+.card h2{font-size:17px;margin-bottom:6px;letter-spacing:.03em}
+.card .desc{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:12px}
+label.fl{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+select{width:100%;background:#12314f;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{border:0;border-radius:12px;padding:12px 20px;font-size:15px;cursor:pointer;font-weight:700;transition:.15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.teal{background:linear-gradient(90deg,var(--teal),var(--teal2));color:#04211d}
+.btn.amber{background:linear-gradient(90deg,var(--amber),var(--amber2));color:#2a1802}
+.btn.ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line)}
+.btn.rec{background:linear-gradient(90deg,#e11d48,var(--pink));color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.note{margin-top:12px;font-size:13px;line-height:1.65;color:var(--muted);background:rgba(255,255,255,.04);border-left:3px solid var(--amber);padding:10px 12px;border-radius:0 10px 10px 0}
+.note:empty{display:none}
+/* 课卡 */
+.lesson{background:#fdfbf5;color:#1c2b3a;border-radius:14px;padding:20px;margin-top:14px;position:relative}
+.lesson h3{font-size:20px;margin-bottom:4px}
+.lesson .meta{color:#5b6b7a;font-size:13px;margin-bottom:12px}
+.lesson h4{font-size:14px;margin:14px 0 6px;color:#0f766e}
+.lesson p,.lesson li{font-size:14px;line-height:1.7}
+.lesson ul{padding-left:20px}
+.lesson table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.lesson th,.lesson td{border:1px solid #d8e2ea;padding:7px 9px;text-align:left;vertical-align:top}
+.lesson th{background:#eef6f4}
+[contenteditable]{outline:none;border-radius:6px}
+[contenteditable]:focus{background:rgba(20,184,166,.12);box-shadow:0 0 0 2px rgba(20,184,166,.4)}
+.edit-hint{font-size:12px;color:#8a97a5;margin-top:10px}
+.watermark{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;
+font-size:clamp(26px,5vw,44px);font-weight:800;color:rgba(225,29,72,.20);transform:rotate(-14deg);letter-spacing:.1em;z-index:3;text-align:center}
+.show-wm .watermark{display:flex}
+/* 词库与双镜 */
+.filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#04211d;font-weight:700}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:380px;overflow:auto}
+.word{text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);border-radius:12px;padding:10px 12px;cursor:pointer}
+.word.on{border-color:var(--amber);background:rgba(245,158,11,.12)}
+.word .yue{font-size:17px;font-weight:700}.word .put{font-size:12px;color:var(--muted);margin-top:3px}
+.pair{font-size:clamp(24px,3.4vw,34px);font-weight:800}
+.pair .y{color:var(--teal2)}.pair .p{color:var(--amber2)}.pair .vs{color:var(--muted);font-size:.55em;margin:0 8px}
+canvas#mirror{width:100%;height:320px;display:block;margin-top:14px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:14px}
+canvas#vol{width:100%;height:90px;display:block;margin-top:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+audio{width:100%;margin-top:12px;display:none}
+audio.show{display:block}
+.quiz-opts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-align:center}
+.pulse{animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.55}}
+@media print{
+  body{background:#fff;padding:0}
+  header,.hook,.no-print,footer{display:none!important}
+  .grid{display:block}
+  .card{box-shadow:none;border:0;background:#fff;padding:0}
+  .lesson{border:1px solid #ccc}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>口岸方言<span class="mirror">变调镜</span> · 教师备课台</h1>
+  <p class="sub">面向「智能课件与教学设计（AI备课搭档）」的口岸粤普微课原型：教师选场景、时长与目标，一键生成可改、可打印、可投屏的课卡；学生听辨作答，答错重听、答对换场景再测，跟读只录音回听、不打假分。听见差异，而非纠正掉。</p>
+  <div class="tags">
+    <span class="tag hot">规则编排原型 · 模型辅助备课待接入</span>
+    <span class="tag">AC-EC-1039 · 教育与文化创意赛道</span>
+    <span class="tag">词表为草稿 · 需粤语母语者与教师审校</span>
+  </div>
+</header>
+
+<section class="hook" id="hook">
+  <h2>先遮住字。听到「落車」，你会留在车上，还是走下车？</h2>
+  <p>课堂开场钩子（教学情境假设）：先不给文字，只听一句口岸乘车提示，学生用动作作答。选错不扣分——重听关键句、并排对照两面镜子；选对就换到校车场景再测一次。</p>
+  <div class="btns">
+    <button class="btn ghost" id="hookPlay">▶ 听一句（粤语示范）</button>
+    <button class="btn ghost" data-hook="stay">留在车上</button>
+    <button class="btn teal" data-hook="down">走下车</button>
+  </div>
+  <div class="note" id="hookNote"></div>
+  <div class="btns" id="hookNext" style="display:none">
+    <button class="btn amber" id="hookRetest">换场景再测：校车到站，听到「落車」怎么办？</button>
+  </div>
+</section>
+
+<div class="grid">
+<div>
+  <section class="card no-print">
+    <h2>① 教师出课</h2>
+    <p class="desc">按场景、时长、目标与可用示范音筛词编课，生成课卡后可直接点文字修改、打印或投屏。选词理由会写在课卡里，教师确认后使用。</p>
+    <label class="fl" for="selScene">教学场景</label>
+    <select id="selScene"></select>
+    <label class="fl" for="selDur">课时时长</label>
+    <select id="selDur">
+      <option value="3">3 分钟微课（3 组词）</option>
+      <option value="5" selected>5 分钟微课（5 组词）</option>
+      <option value="10">10 分钟微课（8 组词）</option>
+    </select>
+    <label class="fl" for="selGoal">教学目标</label>
+    <select id="selGoal">
+      <option value="act">听懂指令、做对动作</option>
+      <option value="mean">辨义选词、不混淆说法</option>
+      <option value="read">跟读回听、自己决定再练</option>
+    </select>
+    <div class="btns">
+      <button class="btn teal" id="btnGen">生成课卡</button>
+      <button class="btn ghost" id="btnSwap">换一组词</button>
+      <button class="btn ghost" id="btnPrint">打印课卡</button>
+    </div>
+    <div class="note" id="genNote"></div>
+  </section>
+
+  <section class="card">
+    <h2 class="no-print">② 课卡（可编辑）</h2>
+    <div class="lesson" id="lesson">
+      <div class="watermark">示例演示 · 不计进度</div>
+      <div id="lessonBody"></div>
+    </div>
+    <p class="edit-hint no-print">点课卡任意文字即可修改；打印时只输出课卡。课卡由规则编排生成，模型辅助备课待接入，教师须确认词义与读音后再上课。</p>
+  </section>
+</div>
+
+<div>
+  <section class="card no-print">
+    <h2>③ 课堂环节 · 选词照镜子</h2>
+    <p class="desc">两面镜子并排，各照自己的节奏：如「的士」两个音、「出租车」三个音，分格标注、不叠合遮挡。曲线为手绘走势示意，仅供观察，非实测基频。</p>
+    <div class="filters" id="filters"></div>
+    <div class="words" id="words"></div>
+    <div style="margin-top:16px">
+      <div class="pair"><span class="y" id="pairYue">落車</span><span class="vs">并排对照</span><span class="p" id="pairPut">下车</span></div>
+    </div>
+    <canvas id="mirror"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--teal2)"></i>粤语走势示意</span>
+      <span><i style="background:var(--amber2)"></i>普通话走势示意</span>
+      <span>⚠ 手绘示意，非实测</span>
+    </div>
+    <div class="note" id="tip"></div>
+    <div class="btns">
+      <button class="btn teal" id="btnYue">▶ 粤语示范</button>
+      <button class="btn amber" id="btnPut">▶ 普通话示范</button>
+      <button class="btn ghost" id="btnSlow">逐字慢放</button>
+    </div>
+    <div class="note" id="ttsNote"></div>
+  </section>
+
+  <section class="card no-print">
+    <h2>④ 学生跟读 · 录音回听</h2>
+    <p class="desc">不打分、不诊断：录下自己的声音，回听后自己决定再听示范还是再读一次。拒绝麦克风也能完成听辨课。录音只在本机浏览器内存里，不上传、不保存到服务器。</p>
+    <div class="btns">
+      <button class="btn rec" id="btnRec">● 开始录音</button>
+      <button class="btn ghost" id="btnExample">看示例（无麦克风）</button>
+      <button class="btn ghost" id="btnClear">一键清除本机记录</button>
+    </div>
+    <audio id="playback" controls></audio>
+    <canvas id="vol" aria-label="收音音量示意"></canvas>
+    <div class="legend"><span>上图为收音音量（只看有没有收到声，不是音高、不作评分）</span></div>
+    <div class="note" id="recHint"></div>
+  </section>
+</div>
+</div>
+
+<footer>
+  智赋香江《口岸方言变调镜》｜AC-EC-1039｜教育与文化创意｜刘佳朔｜潍坊理工学院<br>
+  规则编排原型，模型辅助备课待接入；未接入大模型，不冒充智能体已运行。词表 20 组为草稿，需粤语母语者与教师审校，多地用法并存、不以单一说法为唯一标准。<br>
+  声调曲线为教学可视化示意、非实测数据；跟读不评分。录音仅在本机处理，可一键清除。
+</footer>
+</div>
+<script>
+"use strict";
+/* 20组词表（wordlist.md 草稿，需母语者审校）；曲线为手绘走势示意锚点，非实测 */
+const WORDS=[
+ {y:"返內地",p:"回内地",s:"过关口岸",tip:"粤语用“返”表返回，普通话常用“回”；用词不同。",cy:[.72,.38,.55],cp:[.45,.85,.30],act:"往回走、回家"},
+ {y:"e-道",p:"自助通道",s:"过关口岸",tip:"香港口岸常用“e-道”，普通话多说“自助通道”；中英数混读。",cy:[.80,.30],cp:[.55,.35,.80,.45],act:"走自助通道"},
+ {y:"搭地鐵",p:"坐地铁",s:"交通",tip:"粤语常用“搭”表乘坐，普通话多用“坐”；用词不同。",cy:[.35,.30,.75],cp:[.30,.55,.35],act:"去坐地铁"},
+ {y:"巴士",p:"公交车",s:"交通",tip:"香港叫“巴士”，普通话多称“公交车”；用词不同。",cy:[.85,.35],cp:[.85,.80,.35],act:"等公交车"},
+ {y:"的士",p:"出租车",s:"交通",tip:"香港叫“的士”，普通话叫“出租车”；的士两个音、出租车三个音，两面镜子各照自己的节奏。",cy:[.40,.35],cp:[.85,.80,.35],act:"打出租车"},
+ {y:"落車",p:"下车",s:"交通",tip:"粤语用“落”表下，普通话用“下”；“落”为入声，收得短促。",cy:[.45,.85],cp:[.85,.30],rush:0,act:"走下车"},
+ {y:"食飯",p:"吃饭",s:"餐饮",tip:"粤语用“食”，普通话用“吃”；“食”为入声收尾。",cy:[.45,.30],cp:[.85,.30],rush:0,act:"去吃饭"},
+ {y:"飲茶",p:"喝茶",s:"餐饮",tip:"香港“飲茶”常指上茶楼吃点心，普通话“喝茶”未必含点心；语义范围不同。课卡只播“喝茶”一种说法。",cy:[.35,.45],cp:[.85,.45],act:"上茶楼吃点心"},
+ {y:"埋單",p:"买单",s:"餐饮",tip:"粤语“埋單”表结账，普通话多说“买单”；用词不同。课卡只播“买单”一种说法。",cy:[.45,.85],cp:[.35,.85],act:"结账付钱"},
+ {y:"買嘢",p:"买东西",s:"购物",tip:"粤语“嘢”泛指东西，普通话用“东西”；口语词不同。",cy:[.35,.45],cp:[.35,.85,.30],act:"买东西"},
+ {y:"幾多錢",p:"多少钱",s:"购物",tip:"粤语“幾多”问数量/价格，普通话用“多少”；两条走势示意分开画，不叠合。",cy:[.80,.70,.40],cp:[.85,.55,.45],act:"问价钱"},
+ {y:"平",p:"便宜",s:"购物",tip:"粤语口语可单用“平”表便宜（如“好平”），普通话一般说“便宜”；单词与例句分开。",cy:[.45,.45],cp:[.45,.30,.35],act:"觉得便宜"},
+ {y:"check in",p:"入住",s:"住宿",tip:"香港口语常用英文借词“check in”，普通话多说“入住”；语码混用，不做逐字慢放。",cy:[.35,.85],cp:[.30,.55],act:"办理入住",noSlow:true},
+ {y:"有冇房",p:"有没有房间",s:"住宿",tip:"粤语“有冇”表有没有，普通话用“有没有”；“冇”为粤语特有字。",cy:[.35,.35,.45],cp:[.35,.30,.35,.45,.85],act:"问有没有房间"},
+ {y:"點行",p:"怎么走",s:"问路",tip:"粤语“點”表怎么，“行”表走，普通话说“怎么走”；用词不同。",cy:[.35,.45],cp:[.35,.30,.35],act:"问路"},
+ {y:"轉左",p:"左转",s:"问路",tip:"此例粤语先说“轉”、后说方位（轉左），普通话先说方位、后说“转”（左转）；语序易混。",cy:[.35,.35],cp:[.35,.35],act:"向左转"},
+ {y:"俾錢",p:"付钱",s:"支付",tip:"粤语“俾”表给，普通话用“付/给”；课卡只播“付钱”一种说法。",cy:[.35,.45],cp:[.30,.45],act:"付钱"},
+ {y:"找贖",p:"找零",s:"支付",tip:"香港常说“找贖”，普通话说“找零”；用词不同。",cy:[.35,.50],cp:[.35,.45],act:"等找零"},
+ {y:"覆電話",p:"回电话",s:"通讯",tip:"粤语“覆”表回复，普通话用“回”；“覆”为入声收尾。",cy:[.35,.30,.55],cp:[.45,.30,.55],rush:0,act:"回电话"},
+ {y:"收線",p:"挂电话",s:"通讯",tip:"粤语“收線”表挂断电话，普通话说“挂电话”；用词不同。",cy:[.85,.30],cp:[.30,.55,.30],act:"挂断电话"}
+];
+const SCENES=[...new Set(WORDS.map(w=>w.s))];
+const $=id=>document.getElementById(id);
+let cur=5, lessonWords=[], swapOffset=0;
+
+/* ---------- 教师出课 ---------- */
+const GOALS={
+ act:{name:"听懂指令、做对动作",obj:"学生听到粤语说法后，能选对要做的动作；答错重听关键句，答对换场景再测。",
+      ask:w=>`遮住文字，只听「${w.y}」，你应该做什么？`,task:"听一句、选动作；错选重听并排对照，对选换场景复核。"},
+ mean:{name:"辨义选词、不混淆说法",obj:"学生能把粤语说法与普通话说法配对，并说出用词或语序差异。",
+      ask:w=>`「${w.y}」用普通话怎么说？哪里不一样？`,task:"看词卡配对，圈出不同的那个字或语序。"},
+ read:{name:"跟读回听、自己决定再练",obj:"学生听示范后录音回听，自己判断要不要再练；教师不以机器分数评价。",
+      ask:w=>`先听「${w.y}」，再录一遍回听，你想再练一次吗？`,task:"听示范→录音→回听→自己选择再听或再读。"}
+};
+function pickWords(scene,dur){
+  const n=dur===3?3:dur===5?5:8;
+  let pool=WORDS.map((w,i)=>({w,i})).filter(({w})=>scene==="全部场景"||w.s===scene);
+  if(pool.length<n){ /* 场景词不够时按口岸出行顺序补相邻场景，并说明 */
+    const extra=WORDS.map((w,i)=>({w,i})).filter(({i})=>!pool.some(x=>x.i===i));
+    pool=pool.concat(extra);
+  }
+  const start=pool.length?swapOffset%pool.length:0;
+  const rotated=pool.slice(start).concat(pool.slice(0,start));
+  return rotated.slice(0,n);
+}
+function genLesson(){
+  const scene=$("selScene").value, dur=+$("selDur").value, goal=GOALS[$("selGoal").value];
+  lessonWords=pickWords(scene,dur);
+  const seg=dur===3?[["0:00–0:30","钩子引入：遮字听一句，选动作"],["0:30–1:30","示范与并排对照"],["1:30–2:30","学生作答：答错重听"],["2:30–3:00","换场景再测与小结"]]
+    :dur===5?[["0:00–0:30","钩子引入"],["0:30–2:00","示范与并排对照"],["2:00–4:00","学生作答：答错重听、答对换场景"],["4:00–5:00","跟读回听与小结"]]
+    :[["0:00–1:00","钩子引入"],["1:00–4:00","示范与并排对照"],["4:00–7:00","学生作答与重听"],["7:00–9:00","跟读回听"],["9:00–10:00","换场景再测与小结"]];
+  const rows=lessonWords.map(({w},k)=>`<tr><td>${k+1}</td><td><b>${w.y}</b></td><td>${w.p}</td><td>${goal.ask(w)}</td><td>${w.act}。${w.tip}</td></tr>`).join("");
+  $("lessonBody").innerHTML=`
+   <h3 contenteditable="true">口岸微课：${scene} · ${goal.name}</h3>
+   <div class="meta" contenteditable="true">${dur} 分钟 · ${lessonWords.length} 组词 · 教师确认后投屏 · 词表草稿待母语者审校</div>
+   <h4>教学目标</h4><p contenteditable="true">${goal.obj}</p>
+   <h4>开场钩子</h4><p contenteditable="true">先遮住字。听到「落車」，你会留在车上，还是走下车？</p>
+   <h4>课堂流程</h4>
+   <table><tr><th>时间</th><th>环节</th></tr>${seg.map(s=>`<tr><td>${s[0]}</td><td contenteditable="true">${s[1]}</td></tr>`).join("")}</table>
+   <h4>词卡与提问（答案在右列，投屏时可遮住）</h4>
+   <table><tr><th>#</th><th>粤语</th><th>普通话</th><th>教师提问</th><th>答案 / 讲解</th></tr>${rows}</table>
+   <h4>学生任务</h4><p contenteditable="true">${goal.task}</p>
+   <h4>选词理由（规则编排，可追溯）</h4>
+   <p contenteditable="true">按「${scene}」场景与 ${dur} 分钟时长筛词，共 ${lessonWords.length} 组；场景内词不足时补相邻口岸场景并在此说明。示范音以本机可用音色为准，无粤语音色时禁播、改文字辨义。模型辅助备课待接入，本课卡为规则编排结果。</p>
+   <h4>下一步</h4><p contenteditable="true">答错：重听关键句并看并排对照；答对：隐藏文字、换场景再测。课后教师记录哪组词最易混，下一课优先复现。</p>`;
+  $("genNote").textContent=`已生成 ${dur} 分钟课卡：${scene} · ${goal.name}，共 ${lessonWords.length} 组词。点课卡文字可改，打印只出课卡。`;
+  if(lessonWords.length)select(lessonWords[0].i);
+}
+$("btnGen").onclick=()=>{swapOffset=0;genLesson()};
+$("btnSwap").onclick=()=>{swapOffset+=2;genLesson()};
+$("btnPrint").onclick=()=>window.print();
+
+/* ---------- 钩子问答 ---------- */
+document.querySelectorAll("[data-hook]").forEach(b=>b.onclick=()=>{
+  if(b.dataset.hook==="down"){
+    $("hookNote").textContent="对了：「落車」就是下车。下一步隐藏文字，换到校车场景再测一次，确认不是靠猜。";
+    $("hookNext").style.display="flex";
+  }else{
+    $("hookNote").textContent="先别急着定——重听关键句「落車」，再看右边并排对照：「落」是下、「車」是车，合起来是走下车。听完再选一次。";
+    $("hookNext").style.display="none";select(5);
+  }
+});
+$("hookRetest").onclick=()=>{
+  $("hookNote").textContent="校车到站，司机说「落車」——还是走下车。换场景也能选对，才算听懂这一句。完整流程已写进课卡。";
+  $("selScene").value="交通";swapOffset=0;genLesson();
+};
+$("hookPlay").onclick=()=>{select(5);speakYue("落車")};
+</script>
+<script>
+"use strict";
+/* ---------- 词库与并排双镜 ---------- */
+const canvas=$("mirror"),ctx=canvas.getContext("2d");
+function renderFilters(){
+  $("filters").innerHTML=["全部",...SCENES].map(s=>`<button class="chip${s==="全部"?" on":""}" data-s="${s}">${s}</button>`).join("");
+  $("filters").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+    $("filters").querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));c.classList.add("on");renderWords(c.dataset.s);});
+}
+function renderWords(scene="全部"){
+  $("words").innerHTML=WORDS.map((w,i)=>({w,i})).filter(({w})=>scene==="全部"||w.s===scene)
+   .map(({w,i})=>`<button class="word${i===cur?" on":""}" data-i="${i}"><div class="yue">${w.y}</div><div class="put">${w.p} · ${w.s}</div></button>`).join("");
+  $("words").querySelectorAll(".word").forEach(b=>b.onclick=()=>select(+b.dataset.i));
+}
+function select(i){
+  cur=i;const w=WORDS[i];
+  $("pairYue").textContent=w.y;$("pairPut").textContent=w.p;
+  $("tip").textContent="教学提示："+w.tip;
+  $("btnSlow").disabled=!!w.noSlow;
+  $("btnSlow").textContent=w.noSlow?"逐字慢放（借词不适用）":"逐字慢放";
+  renderWords(document.querySelector(".chip.on")?.dataset.s||"全部");
+  drawMirror();
+}
+function sample(a,n=90){
+  if(a.length===1)a=[a[0],a[0]];
+  const pts=[];
+  for(let i=0;i<n;i++){const t=i/(n-1)*(a.length-1),k=Math.min(Math.floor(t),a.length-2),f=t-k,s=f*f*(3-2*f);
+    pts.push(a[k]+(a[k+1]-a[k])*s);}
+  return pts;
+}
+function syllables(text){ /* 按字分格；拉丁借词整体一格 */
+  const han=text.replace(/[^一-鿿]/g,"");
+  return han?han.split(""):[text];
+}
+function drawPanel(x0,y0,gw,gh,label,word,anchors,color,rush){
+  ctx.save();
+  ctx.fillStyle=color;ctx.font="700 15px sans-serif";ctx.fillText(label,x0+4,y0-12);
+  ctx.strokeStyle="rgba(255,255,255,.10)";ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=y0+gh*i/4;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x0+gw,y);ctx.stroke();}
+  const syl=syllables(word),cell=gw/Math.max(syl.length,1);
+  syl.forEach((ch,k)=>{
+    ctx.strokeStyle="rgba(255,255,255,.22)";
+    ctx.strokeRect(x0+cell*k+2,y0,cell-4,gh);
+    ctx.fillStyle="rgba(244,247,250,.85)";ctx.font="700 17px sans-serif";ctx.textAlign="center";
+    ctx.fillText(ch,x0+cell*k+cell/2,y0+gh+24);ctx.textAlign="left";
+  });
+  if(rush!==undefined&&syl.length){
+    ctx.fillStyle="rgba(251,113,133,.16)";
+    ctx.fillRect(x0+cell*rush+2,y0,cell-4,gh);
+    ctx.fillStyle="#fda4af";ctx.font="12px sans-serif";
+    ctx.fillText("入声短促",x0+cell*rush+4,y0+16);
+  }
+  const pts=sample(anchors);
+  ctx.strokeStyle=color;ctx.lineWidth=4;ctx.lineJoin="round";ctx.lineCap="round";
+  ctx.shadowColor=color;ctx.shadowBlur=12;ctx.beginPath();
+  pts.forEach((v,i)=>{const x=x0+gw*i/(pts.length-1),y=y0+gh*(1-v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+  ctx.stroke();ctx.restore();
+}
+function drawMirror(){
+  const dpr=window.devicePixelRatio||1,W=canvas.clientWidth,H=canvas.clientHeight;
+  if(!W)return;
+  canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const w=WORDS[cur],gw=(W-90)/2,gh=H-120,y0=52;
+  drawPanel(30,y0,gw,gh,"粤语 · "+w.y,w.y,w.cy,"#2dd4bf",w.rush);
+  drawPanel(60+gw,y0,gw,gh,"普通话 · "+w.p,w.p,w.cp,"#fbbf24",undefined);
+  ctx.save();ctx.fillStyle="rgba(244,247,250,.55)";ctx.font="12px sans-serif";
+  ctx.fillText("手绘走势示意，仅供观察，非实测基频；两面镜子并排，不叠合。",30,H-10);ctx.restore();
+}
+window.addEventListener("resize",drawMirror);
+
+/* ---------- TTS：无粤语音色禁播，不冒充 ---------- */
+let voices=[];
+function loadVoices(){voices=("speechSynthesis" in window)?speechSynthesis.getVoices():[];refreshTts();}
+function findVoice(kind){
+  if(kind==="yue")return voices.find(v=>/^yue/i.test(v.lang))||voices.find(v=>/canton/i.test(v.name))||null;
+  return voices.find(v=>/^zh[-_](CN|Hans)/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang)&&!/HK|TW/i.test(v.lang))||null;
+}
+function refreshTts(){
+  const yv=findVoice("yue"),pv=findVoice("put");
+  $("btnYue").disabled=!yv;$("hookPlay").disabled=!yv;
+  $("btnYue").textContent=yv?"▶ 粤语示范":"▶ 粤语示范（本机无粤语音色，已禁播）";
+  $("btnPut").disabled=!pv;
+  $("btnPut").textContent=pv?"▶ 普通话示范":"▶ 普通话示范（本机无普通话音色，已禁播）";
+  if(!yv)$("ttsNote").textContent="本机未找到粤语语音包：粤语示范已禁播，不用普通话冒充粤语。请改做文字辨义，或换有粤语音色的设备；正式版内置有授权的母语者录音。";
+  else $("ttsNote").textContent="示范音来自本机系统语音（"+yv.name+"），仅供课堂试听；正式版以有授权的母语者录音为准，词表仍需审校。";
+  if(WORDS[cur])$("btnSlow").disabled=!!WORDS[cur].noSlow||!yv;
+}
+function speakWith(text,voice,rate){
+  if(!voice)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;u.rate=rate||0.82;
+  speechSynthesis.speak(u);
+}
+function speakYue(text){const v=findVoice("yue");if(!v){refreshTts();return;}speakWith(text,v);}
+$("btnYue").onclick=()=>speakYue(WORDS[cur].y);
+$("btnPut").onclick=()=>{const v=findVoice("put");if(v)speakWith(WORDS[cur].p,v);};
+$("btnSlow").onclick=()=>{
+  const v=findVoice("yue");if(!v||WORDS[cur].noSlow)return;
+  syllables(WORDS[cur].y).forEach((c,i)=>setTimeout(()=>speakWith(c,v,0.6),i*800));
+};
+if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+
+/* ---------- 录音回听 / 看示例 / 清除 ---------- */
+let recording=false,stream=null,recorder=null,chunks=[],audioUrl=null,env=[],rafId=0,audioCtx=null;
+function drawVol(data,label){
+  const c=$("vol"),x=c.getContext("2d"),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
+  if(!W)return;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  x.fillStyle="rgba(244,247,250,.6)";x.font="12px sans-serif";x.fillText(label,8,16);
+  if(!data||!data.length)return;
+  const max=Math.max(...data,0.001),bw=W/data.length;
+  x.fillStyle="#2dd4bf";
+  data.forEach((v,i)=>{const h=Math.max(2,(v/max)*(H-28));x.fillRect(i*bw,H-h,Math.max(1,bw-1),h);});
+}
+$("btnRec").onclick=async()=>{
+  if(recording){recorder&&recorder.stop();return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){
+    $("recHint").textContent="当前环境不支持录音（需 HTTPS 或 localhost）。没关系：听辨课照常进行，或点「看示例」看流程。";return;}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  catch(e){$("recHint").textContent="麦克风权限未开启。拒绝录音也能完成听辨课；想跟读时在浏览器设置里允许麦克风，或点「看示例」。";return;}
+  chunks=[];env=[];
+  recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  recorder.onstop=finishRec;
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const an=audioCtx.createAnalyser();an.fftSize=1024;
+  audioCtx.createMediaStreamSource(stream).connect(an);
+  const buf=new Uint8Array(an.fftSize),t0=performance.now();
+  const loop=()=>{if(!recording)return;
+    an.getByteTimeDomainData(buf);let s=0;for(const v of buf)s+=(v-128)*(v-128);
+    env.push(Math.sqrt(s/buf.length)/128);drawVol(env.slice(-120),"收音音量（非音高）· 录音中");
+    if(performance.now()-t0>8000){recorder.stop();return;}
+    rafId=requestAnimationFrame(loop);};
+  recording=true;recorder.start();loop();
+  $("btnRec").textContent="■ 停止录音";$("btnRec").classList.add("pulse");
+  $("recHint").textContent="正在录音，只在本机内存处理、不上传。读完点「停止录音」回听。";
+};
+function finishRec(){
+  recording=false;cancelAnimationFrame(rafId);
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(audioCtx)audioCtx.close();
+  $("btnRec").textContent="● 开始录音";$("btnRec").classList.remove("pulse");
+  if(audioUrl)URL.revokeObjectURL(audioUrl);
+  audioUrl=URL.createObjectURL(new Blob(chunks,{type:recorder?recorder.mimeType:"audio/webm"}));
+  const a=$("playback");a.src=audioUrl;a.classList.add("show");
+  drawVol(env.slice(-160),"收音音量（非音高）· 已录完");
+  $("recHint").textContent="录好了，回听一下：想再听示范，还是再读一次，由你决定。这里不打分、不作声调诊断。";
+}
+$("btnExample").onclick=()=>{
+  /* 示例只演示流程：水印 + 示例音量条，不写任何进度 */
+  $("lesson").classList.add("show-wm");
+  const demo=Array.from({length:90},(_,i)=>0.25+0.55*Math.abs(Math.sin(i/9))*(i<70?1:0.4));
+  drawVol(demo,"示例收音音量（演示数据，非你的录音）");
+  $("recHint").textContent="这是示例演示：课卡已加「示例演示 · 不计进度」水印，音量条为演示数据。示例不写进度、不产生分数；有麦克风时点「开始录音」回听自己的声音。";
+  setTimeout(()=>$("lesson").classList.remove("show-wm"),6000);
+};
+$("btnClear").onclick=()=>{
+  if(recording&&recorder)recorder.stop();
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null;}
+  const a=$("playback");a.removeAttribute("src");a.classList.remove("show");a.load();
+  chunks=[];env=[];drawVol([],"收音音量（非音高）· 已清除");
+  try{["kouan-progress","kouan-progress-v2"].forEach(k=>localStorage.removeItem(k));}catch(e){}
+  $("lesson").classList.remove("show-wm");
+  $("recHint").textContent="已清除：本机录音、音量记录与旧版进度键全部删除。录音从未上传服务器。";
+};
+
+/* ---------- 初始化 ---------- */
+$("selScene").innerHTML=["全部场景",...SCENES].map(s=>`<option${s==="交通"?" selected":""}>${s}</option>`).join("");
+renderFilters();genLesson();select(5);refreshTts();drawVol([],"收音音量（非音高）");
+</script>
+</body>
+</html>
