@@ -92,21 +92,21 @@ footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-
   <div class="tags">
     <span class="tag hot">规则编排原型 · 模型辅助备课待接入</span>
     <span class="tag">AC-EC-1039 · 教育与文化创意赛道</span>
-    <span class="tag">词表为草稿 · 需粤语母语者与教师审校</span>
+    <span class="tag">词表草稿试听 · 待母语者审校后进正式听辨</span>
   </div>
 </header>
 
 <section class="hook" id="hook">
-  <h2>先遮住字。听到「落車」，你会留在车上，还是走下车？</h2>
-  <p>课堂开场钩子（教学情境假设）：先不给文字，只听一句口岸乘车提示，学生用动作作答。选错不扣分——重听关键句、并排对照两面镜子；选对就换到校车场景再测一次。</p>
+  <h2>先遮住字。听一句乘车提示，你会留在车上，还是走下车？</h2>
+  <p>课堂开场钩子（教学情境假设）：题干文字已遮住，先点播放听一句（草稿试听演示，词表待母语者审校），再选动作。选错重听原句；选对换校车场景独立再测，重新作答判定。</p>
   <div class="btns">
     <button class="btn ghost" id="hookPlay">▶ 听一句（粤语示范）</button>
-    <button class="btn ghost" data-hook="stay">留在车上</button>
-    <button class="btn teal" data-hook="down">走下车</button>
+    <button class="btn ghost" data-hook="stay" disabled>留在车上</button>
+    <button class="btn teal" data-hook="down" disabled>走下车</button>
   </div>
   <div class="note" id="hookNote"></div>
   <div class="btns" id="hookNext" style="display:none">
-    <button class="btn amber" id="hookRetest">换场景再测：校车到站，听到「落車」怎么办？</button>
+    <button class="btn amber" id="hookRetest">换场景再测：校车到站（先听，再选）</button>
   </div>
 </section>
 
@@ -119,8 +119,8 @@ footer{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.85;text-
     <select id="selScene"></select>
     <label class="fl" for="selDur">课时时长</label>
     <select id="selDur">
-      <option value="3">3 分钟微课（3 组词）</option>
-      <option value="5" selected>5 分钟微课（5 组词）</option>
+      <option value="3" selected>3 分钟微课（3 组词）</option>
+      <option value="5">5 分钟微课（5 组词）</option>
       <option value="10">10 分钟微课（8 组词）</option>
     </select>
     <label class="fl" for="selGoal">教学目标</label>
@@ -233,6 +233,7 @@ const GOALS={
 };
 function pickWords(scene,dur){
   const n=dur===3?3:dur===5?5:8;
+  if(scene==="交通"&&dur===3){const ids=swapOffset?[2,4,5]:[2,3,5];return ids.map(i=>({w:WORDS[i],i}));}
   let pool=WORDS.map((w,i)=>({w,i})).filter(({w})=>scene==="全部场景"||w.s===scene);
   if(pool.length<n){ /* 场景词不够时按口岸出行顺序补相邻场景，并说明 */
     const extra=WORDS.map((w,i)=>({w,i})).filter(({i})=>!pool.some(x=>x.i===i));
@@ -266,24 +267,26 @@ function genLesson(){
   if(lessonWords.length)select(lessonWords[0].i);
 }
 $("btnGen").onclick=()=>{swapOffset=0;genLesson()};
-$("btnSwap").onclick=()=>{swapOffset+=2;genLesson()};
+$("btnSwap").onclick=()=>{swapOffset=swapOffset?0:1;genLesson()};
 $("btnPrint").onclick=()=>window.print();
 
-/* ---------- 钩子问答 ---------- */
+/* ---------- 钩子问答：真遮字 + 独立复测判定 ---------- */
+let hookStage=0; /* 0未播 1首答 2复测 */
+function hookEnable(on){document.querySelectorAll("[data-hook]").forEach(b=>b.disabled=!on);}
+$("hookPlay").onclick=()=>{speakYue("落車");hookEnable(true);
+  $("hookNote").textContent=hookStage===2?"校车到站提示已播（草稿试听）。先选动作，选完再揭示。":"已播一句乘车提示（草稿试听演示）。现在选：留在车上，还是走下车？";};
 document.querySelectorAll("[data-hook]").forEach(b=>b.onclick=()=>{
-  if(b.dataset.hook==="down"){
-    $("hookNote").textContent="对了：「落車」就是下车。下一步隐藏文字，换到校车场景再测一次，确认不是靠猜。";
-    $("hookNext").style.display="flex";
-  }else{
-    $("hookNote").textContent="先别急着定——重听关键句「落車」，再看右边并排对照：「落」是下、「車」是车，合起来是走下车。听完再选一次。";
-    $("hookNext").style.display="none";select(5);
+  const ok=b.dataset.hook==="down";
+  if(hookStage===2){
+    $("hookNote").textContent=ok?"复测选对：「落車」就是下车。两次独立作答都对，才算初步听懂这一句。":"复测选错：重听校车提示再选一次，答案先不揭示。";
+    if(ok){$("hookNext").style.display="none";hookStage=0;}
+    return;
   }
+  if(ok){hookStage=1;$("hookNote").textContent="选对了。先不揭示讲解——换到校车场景，独立再测一次。";$("hookNext").style.display="flex";hookEnable(false);}
+  else{$("hookNote").textContent="先别急着定——点「听一句」重听原句，再选一次。答案暂不揭示。";}
 });
-$("hookRetest").onclick=()=>{
-  $("hookNote").textContent="校车到站，司机说「落車」——还是走下车。换场景也能选对，才算听懂这一句。完整流程已写进课卡。";
-  $("selScene").value="交通";swapOffset=0;genLesson();
-};
-$("hookPlay").onclick=()=>{select(5);speakYue("落車")};
+$("hookRetest").onclick=()=>{hookStage=2;$("hookNext").style.display="none";hookEnable(false);
+  $("hookNote").textContent="校车到站。点「听一句」听提示，再独立选动作（不覆盖教师当前课卡）。";};
 </script>
 <script>
 "use strict";
@@ -388,7 +391,7 @@ $("btnSlow").onclick=()=>{
 if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
 
 /* ---------- 录音回听 / 看示例 / 清除 ---------- */
-let recording=false,stream=null,recorder=null,chunks=[],audioUrl=null,env=[],rafId=0,audioCtx=null;
+let recording=false,stream=null,recorder=null,chunks=[],audioUrl=null,env=[],rafId=0,audioCtx=null,recSession=0;
 function drawVol(data,label){
   const c=$("vol"),x=c.getContext("2d"),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
   if(!W)return;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
@@ -402,12 +405,12 @@ $("btnRec").onclick=async()=>{
   if(recording){recorder&&recorder.stop();return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){
     $("recHint").textContent="当前环境不支持录音（需 HTTPS 或 localhost）。没关系：听辨课照常进行，或点「看示例」看流程。";return;}
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  const mySession=++recSession;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});if(mySession!==recSession){stream.getTracks().forEach(t=>t.stop());return;}}
   catch(e){$("recHint").textContent="麦克风权限未开启。拒绝录音也能完成听辨课；想跟读时在浏览器设置里允许麦克风，或点「看示例」。";return;}
   chunks=[];env=[];
   recorder=new MediaRecorder(stream);
   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-  recorder.onstop=finishRec;
+  recorder.onstop=()=>{if(mySession===recSession)finishRec();};
   audioCtx=new (window.AudioContext||window.webkitAudioContext)();
   const an=audioCtx.createAnalyser();an.fftSize=1024;
   audioCtx.createMediaStreamSource(stream).connect(an);
@@ -441,7 +444,8 @@ $("btnExample").onclick=()=>{
   setTimeout(()=>$("lesson").classList.remove("show-wm"),6000);
 };
 $("btnClear").onclick=()=>{
-  if(recording&&recorder)recorder.stop();
+  recSession++;recording=false;cancelAnimationFrame(rafId);
+  if(recorder&&recorder.state!=="inactive")recorder.stop();
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl=null;}
   const a=$("playback");a.removeAttribute("src");a.classList.remove("show");a.load();
